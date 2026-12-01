@@ -30,6 +30,7 @@ class _BenchmarkPageState extends State<BenchmarkPage> {
           .toList()
         ..sort((a, b) => a.path.compareTo(b.path));
   File? _selected;
+  bool _float = false;
   Map<Decoder, _Shown> _shown = {};
 
   Future<void> _open(File file) async {
@@ -38,22 +39,22 @@ class _BenchmarkPageState extends State<BenchmarkPage> {
       _shown = {};
     });
     // One decoder at a time, so they do not compete for cores.
+    final float = _float;
     for (final decoder in Decoder.values) {
       _Shown shown;
       try {
-        final render = await Isolate.run(
-          () => decoder.render(file.readAsBytesSync()),
-        );
+        final render = await _renderInIsolate(decoder, file.path, float);
         shown = (
-          image: await _toImage(render),
+          image: await toImage(render),
           caption:
-              '${decoder.label}: ${render.time.inMilliseconds} ms, '
+              '${decoder.label}${render.float ? ' (float32)' : ''}: '
+              '${render.time.inMilliseconds} ms, '
               '${render.width}×${render.height}',
         );
       } on Object catch (e) {
         shown = (image: null, caption: '${decoder.label}: $e');
       }
-      if (!mounted || _selected != file) return;
+      if (!mounted || _selected != file || _float != float) return;
       setState(() => _shown = {..._shown, decoder: shown});
     }
   }
@@ -70,6 +71,16 @@ class _BenchmarkPageState extends State<BenchmarkPage> {
                 )
               : ListView(
                   children: [
+                    SwitchListTile(
+                      title: const Text('flashraw float32'),
+                      subtitle: const Text('16-bit precision, rgbaFloat32'),
+                      value: _float,
+                      onChanged: (value) {
+                        setState(() => _float = value);
+                        if (_selected case final file?) _open(file);
+                      },
+                    ),
+                    const Divider(height: 1),
                     for (final file in _files)
                       ListTile(
                         dense: true,
@@ -90,6 +101,8 @@ class _BenchmarkPageState extends State<BenchmarkPage> {
                   child: Text(
                     _shown[decoder]?.caption ??
                         (_selected == null ? decoder.label : 'Decoding…'),
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ),
                 Expanded(
@@ -106,14 +119,23 @@ class _BenchmarkPageState extends State<BenchmarkPage> {
   );
 }
 
+/// Top level so the isolate closure captures only its arguments: a closure in
+/// a State method shares a context with ones that capture `this`.
+Future<Render> _renderInIsolate(Decoder decoder, String path, bool float) =>
+    Isolate.run(
+      () => decoder.render(File(path).readAsBytesSync(), float: float),
+    );
+
 /// Uploads the render downscaled to at most 2048 px wide.
-Future<ui.Image> _toImage(Render render) async {
+Future<ui.Image> toImage(Render render) async {
   final buffer = await ui.ImmutableBuffer.fromUint8List(render.rgba);
   final descriptor = ui.ImageDescriptor.raw(
     buffer,
     width: render.width,
     height: render.height,
-    pixelFormat: ui.PixelFormat.rgba8888,
+    pixelFormat: render.float
+        ? ui.PixelFormat.rgbaFloat32
+        : ui.PixelFormat.rgba8888,
   );
   final codec = await descriptor.instantiateCodec(
     targetWidth: render.width > 2048 ? 2048 : null,

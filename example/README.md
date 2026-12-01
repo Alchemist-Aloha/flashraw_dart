@@ -10,12 +10,17 @@ file reads or display.
 tool/download_samples.sh                 # 11 CC0 files from raw.pixls.us, ~500 MB
 (cd ../native && cargo build --release)  # library the example links (see pubspec.yaml)
 dart run bin/benchmark.dart samples 3    # table: median of 3 runs after a warm-up
-LIBRAW_PATH=~/.pub-cache/hosted/pub.dev/flutter_libraw-0.0.2/libraw/libraw.so \
-  flutter run -d linux                   # side-by-side viewer
+flutter run -d linux                     # side-by-side viewer
 ```
 
-The viewer needs `LIBRAW_PATH` because a built Flutter app cannot locate
-`flutter_libraw`'s bundled library on its own; the CLI finds it.
+The viewer's *flashraw float32* switch renders flashraw with `decodeRawFloat`
+and uploads it as `PixelFormat.rgbaFloat32` (LibRaw stays 8-bit);
+`flutter test` checks that upload against the 8-bit one.
+
+The Linux build copies `flutter_libraw`'s `libraw.so` into the app bundle; on
+other desktops set `LIBRAW_PATH` to that package's `libraw/` library.
+`flutter test integration_test -d linux` (with `RAW_SAMPLES=$PWD/samples`)
+drives the viewer and saves screenshots to `build/shots`.
 
 ## Results
 

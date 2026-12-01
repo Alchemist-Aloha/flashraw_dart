@@ -112,6 +112,18 @@ install(DIRECTORY "${NATIVE_ASSETS_DIR}"
    DESTINATION "${INSTALL_BUNDLE_LIB_DIR}"
    COMPONENT Runtime)
 
+# flutter_libraw ships libraw.so but no build integration: bundle it next to
+# the app's other libraries, where lib/decoders.dart looks for it.
+file(READ "${CMAKE_CURRENT_SOURCE_DIR}/../.dart_tool/package_config.json" PACKAGE_CONFIG)
+string(REGEX MATCH "\"name\": \"flutter_libraw\",[ \n]*\"rootUri\": \"file://([^\"]*)\""
+  _ "${PACKAGE_CONFIG}")
+if(NOT CMAKE_MATCH_1)
+  message(FATAL_ERROR "flutter_libraw not found in package_config.json: run flutter pub get")
+endif()
+install(FILES "${CMAKE_MATCH_1}/libraw/libraw.so"
+  DESTINATION "${INSTALL_BUNDLE_LIB_DIR}"
+  COMPONENT Runtime)
+
 # Fully re-copy the assets directory on each build to avoid having stale files
 # from a previous install.
 set(FLUTTER_ASSET_DIR_NAME "flutter_assets")
