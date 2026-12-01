@@ -8,7 +8,6 @@ file reads or display.
 
 ```sh
 tool/download_samples.sh                 # 11 CC0 files from raw.pixls.us, ~500 MB
-(cd ../native && cargo build --release)  # library the example links (see pubspec.yaml)
 dart run bin/benchmark.dart samples 3    # table: median of 3 runs after a warm-up
 flutter run -d linux                     # side-by-side viewer
 ```
@@ -16,6 +15,10 @@ flutter run -d linux                     # side-by-side viewer
 The viewer's *flashraw float32* switch renders flashraw with `decodeRawFloat`
 and uploads it as `PixelFormat.rgbaFloat32` (LibRaw stays 8-bit);
 `flutter test` checks that upload against the 8-bit one.
+
+flashraw_dart's build hook downloads its prebuilt library; to test a local
+`cargo build` instead, set the `local_library` user-define described in the
+package README.
 
 The Linux build copies `flutter_libraw`'s `libraw.so` into the app bundle; on
 other desktops set `LIBRAW_PATH` to that package's `libraw/` library.

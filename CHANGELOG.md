@@ -1,7 +1,14 @@
+## 0.3.0
+
+- `decodeRawFloat`: the same render as `decodeRaw` as 32-bit float RGBA in
+  `[0, 1]` with 16-bit precision, for Flutter's `PixelFormat.rgbaFloat32`.
+- Fix: images returned from a background isolate (`Isolate.run`) pointed at
+  freed memory and crashed when read. Pixels are now plain Dart typed data.
+- Native libraries 0.2.0 (the decode entry point takes an output format).
+- Example: benchmark against `flutter_libraw` and a side-by-side Flutter viewer
+  with a float32 toggle.
+
 ## 0.1.0
 
 - Initial release: `isRawImage` and `decodeRaw` over flashraw 0.5.3, with prebuilt
   libraries for Android, iOS, macOS, Linux and Windows.
-- `decodeRawFloat`: 32-bit float RGBA output (16-bit precision) for Flutter's
-  `PixelFormat.rgbaFloat32`. Needs native libraries 0.2.0.
-- Example: benchmark and side-by-side viewer against `flutter_libraw`.
