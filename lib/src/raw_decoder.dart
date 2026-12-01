@@ -21,6 +21,33 @@ bool isRawImage(Uint8List bytes) => _supports(bytes.address, bytes.length);
 /// background isolate. Throws [FormatException] for unreadable or unsupported
 /// files.
 RawImage decodeRaw(Uint8List bytes) {
+  final (width, height, pixels) = _decodeTo(bytes, 0);
+  return RawImage(
+    width,
+    height,
+    pixels.asTypedList(width * height * 4, finalizer: _freeAddress.cast()),
+  );
+}
+
+/// Develops a camera RAW file like [decodeRaw], as 32-bit float sRGB RGBA in
+/// `[0, 1]` with 16-bit precision, ready for Flutter's
+/// `PixelFormat.rgbaFloat32`.
+///
+/// Uses four times the memory of [decodeRaw] (16 bytes per pixel).
+RawFloatImage decodeRawFloat(Uint8List bytes) {
+  final (width, height, pixels) = _decodeTo(bytes, 1);
+  return RawFloatImage(
+    width,
+    height,
+    pixels.cast<Float>().asTypedList(
+      width * height * 4,
+      finalizer: _freeAddress.cast(),
+    ),
+  );
+}
+
+/// Decodes to native `format` pixels the caller must hand to a finalizer.
+(int, int, Pointer<Uint8>) _decodeTo(Uint8List bytes, int format) {
   if (bytes.isEmpty) throw const FormatException('Empty RAW file');
   const errorLength = 512;
   // Copy to native memory: a leaf call over the Dart heap would block GC for
@@ -30,18 +57,10 @@ RawImage decodeRaw(Uint8List bytes) {
   final error = malloc<Uint8>(errorLength);
   try {
     input.asTypedList(bytes.length).setAll(0, bytes);
-    if (_decode(input, bytes.length, out, error, errorLength) != 0) {
+    if (_decode(input, bytes.length, format, out, error, errorLength) != 0) {
       throw FormatException(error.cast<Utf8>().toDartString());
     }
-    final image = out.ref;
-    return RawImage(
-      image.width,
-      image.height,
-      image.rgba.asTypedList(
-        image.width * image.height * 4,
-        finalizer: _freeAddress.cast(),
-      ),
-    );
+    return (out.ref.width, out.ref.height, out.ref.rgba);
   } finally {
     malloc
       ..free(input)
@@ -65,11 +84,19 @@ final class _Image extends Struct {
 external bool _supports(Pointer<Uint8> data, int length);
 
 @Native<
-  Int32 Function(Pointer<Uint8>, Size, Pointer<_Image>, Pointer<Uint8>, Size)
+  Int32 Function(
+    Pointer<Uint8>,
+    Size,
+    Uint32,
+    Pointer<_Image>,
+    Pointer<Uint8>,
+    Size,
+  )
 >(symbol: 'flashraw_dart_decode')
 external int _decode(
   Pointer<Uint8> data,
   int length,
+  int format,
   Pointer<_Image> out,
   Pointer<Uint8> error,
   int errorLength,

@@ -13,11 +13,18 @@ extern "C" {
 /// Width * height * components cap for untrusted files (~100 MP RGBA).
 const MAX_SAMPLES: u64 = 400_000_000;
 
+/// 8-bit sRGB RGBA.
+pub const FORMAT_RGBA8: u32 = 0;
+/// The same image as 32-bit float RGBA (16-bit precision), for Flutter's
+/// `PixelFormat.rgbaFloat32`.
+pub const FORMAT_RGBA_F32: u32 = 1;
+
 #[repr(C)]
 pub struct FlashrawDartImage {
     pub width: u32,
     pub height: u32,
-    /// `width * height * 4` bytes of sRGB RGBA, orientation applied. Free with
+    /// `width * height * 4` sRGB RGBA samples, orientation applied: `u8` for
+    /// [`FORMAT_RGBA8`], `f32` in `[0, 1]` for [`FORMAT_RGBA_F32`]. Free with
     /// `flashraw_dart_free`.
     pub rgba: *mut u8,
 }
@@ -35,7 +42,7 @@ pub unsafe extern "C" fn flashraw_dart_supports(data: *const u8, len: usize) -> 
     catch_unwind(|| flashraw::supports(bytes).is_some()).unwrap_or(false)
 }
 
-/// Develop `data` to 8-bit sRGB RGBA. Returns 0 on success; otherwise writes a
+/// Develop `data` to sRGB RGBA in `format` (`FORMAT_*`). Returns 0 on success; otherwise writes a
 /// NUL-terminated UTF-8 message into `error` (capacity `error_len`) and returns 1.
 ///
 /// # Safety
@@ -45,12 +52,13 @@ pub unsafe extern "C" fn flashraw_dart_supports(data: *const u8, len: usize) -> 
 pub unsafe extern "C" fn flashraw_dart_decode(
     data: *const u8,
     len: usize,
+    format: u32,
     out: *mut FlashrawDartImage,
     error: *mut u8,
     error_len: usize,
 ) -> i32 {
     let bytes = slice::from_raw_parts(data, len);
-    let result = catch_unwind(AssertUnwindSafe(|| decode(bytes)))
+    let result = catch_unwind(AssertUnwindSafe(|| decode(bytes, format)))
         .unwrap_or_else(|_| Err("RAW decoder panicked".into()));
     match result {
         Ok(image) => {
@@ -77,23 +85,52 @@ pub unsafe extern "C" fn flashraw_dart_free(rgba: *mut u8) {
     }
 }
 
-fn decode(bytes: &[u8]) -> Result<FlashrawDartImage, String> {
+fn decode(bytes: &[u8], format: u32) -> Result<FlashrawDartImage, String> {
     let limits = Limits::default().with_max_samples(MAX_SAMPLES);
     let raw = FlashRaw::open_with(bytes, limits).map_err(|e| e.to_string())?;
     let mut options = DecodeOptions::default();
-    options.output = OutputFormat::Rgba8;
+    options.output = match format {
+        FORMAT_RGBA8 => OutputFormat::Rgba8,
+        // Rgb16 has Rgba8's tone curve and orientation at 16-bit precision.
+        FORMAT_RGBA_F32 => OutputFormat::Rgb16,
+        _ => return Err(format!("Unknown output format {format}")),
+    };
     options.limits = limits;
     let frame = raw.decode(options).map_err(|e| e.to_string())?;
-    let pixels = frame.as_u8().ok_or("RAW decoder returned no 8-bit pixels")?;
     let (width, height) = (frame.width(), frame.height());
-    if pixels.len() != width as usize * height as usize * 4 {
-        return Err("RAW decoder returned a malformed frame".into());
-    }
-    // malloc so Dart can hand the buffer to a single-argument NativeFinalizer.
-    let rgba = unsafe { malloc(pixels.len()) }.cast::<u8>();
-    if rgba.is_null() {
+    let pixels = width as usize * height as usize;
+    let rgba = if format == FORMAT_RGBA8 {
+        let src = frame.as_u8().ok_or("RAW decoder returned no 8-bit pixels")?;
+        if src.len() != pixels * 4 {
+            return Err("RAW decoder returned a malformed frame".into());
+        }
+        let dst = alloc::<u8>(src.len())?;
+        dst.copy_from_slice(src);
+        dst.as_mut_ptr()
+    } else {
+        let src = frame.as_u16().ok_or("RAW decoder returned no 16-bit pixels")?;
+        if src.len() != pixels * 3 {
+            return Err("RAW decoder returned a malformed frame".into());
+        }
+        let dst = alloc::<f32>(pixels * 4)?;
+        for (rgb, out) in src.chunks_exact(3).zip(dst.chunks_exact_mut(4)) {
+            out[0] = rgb[0] as f32 / 65535.0;
+            out[1] = rgb[1] as f32 / 65535.0;
+            out[2] = rgb[2] as f32 / 65535.0;
+            out[3] = 1.0;
+        }
+        dst.as_mut_ptr().cast()
+    };
+    Ok(FlashrawDartImage { width, height, rgba })
+}
+
+/// `len` zeroed elements from malloc, so Dart can hand
+/// the buffer to a single-argument NativeFinalizer.
+fn alloc<T: Copy>(len: usize) -> Result<&'static mut [T], String> {
+    let ptr = unsafe { malloc(len * std::mem::size_of::<T>()) }.cast::<T>();
+    if ptr.is_null() {
         return Err("Not enough memory to decode this RAW photo".into());
     }
-    unsafe { ptr::copy_nonoverlapping(pixels.as_ptr(), rgba, pixels.len()) };
-    Ok(FlashrawDartImage { width, height, rgba })
+    unsafe { ptr::write_bytes(ptr, 0, len) };
+    Ok(unsafe { slice::from_raw_parts_mut(ptr, len) })
 }

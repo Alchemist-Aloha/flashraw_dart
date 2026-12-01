@@ -14,6 +14,20 @@ if (isRawImage(bytes)) {          // cheap header sniff
 }
 ```
 
+`decodeRawFloat` develops the same image as 32-bit float RGBA in `[0, 1]` with
+16-bit precision (no 8-bit banding), for Flutter's `PixelFormat.rgbaFloat32`:
+
+```dart
+final image = decodeRawFloat(bytes);   // image.rgba is a Float32List
+ui.decodeImageFromPixels(image.rgba.buffer.asUint8List(), image.width,
+    image.height, ui.PixelFormat.rgbaFloat32, onDone);
+```
+
+It takes 16 bytes per pixel (about 400 MB for 24 MP) and roughly twice as long
+as `decodeRaw`; downscale before display. The extra precision reaches the screen
+on Apple devices with wide gamut enabled (`FLTEnableWideGamut`); elsewhere it is
+mainly useful for further processing.
+
 `rawExtensions` lists the file extensions for file pickers.
 
 ## Platforms

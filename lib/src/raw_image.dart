@@ -10,6 +10,17 @@ final class RawImage {
   final Uint8List rgba;
 }
 
+/// A developed RAW photo as 32-bit float sRGB RGBA in `[0, 1]`, orientation
+/// applied (Flutter's `PixelFormat.rgbaFloat32` layout).
+final class RawFloatImage {
+  const RawFloatImage(this.width, this.height, this.rgba);
+
+  final int width, height;
+
+  /// `width * height * 4` floats, row-major RGBA.
+  final Float32List rgba;
+}
+
 /// File extensions of the camera RAW formats flashraw decodes, lowercase and
 /// without the dot (for file pickers).
 const rawExtensions = [
