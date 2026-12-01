@@ -25,6 +25,31 @@ web `isRawImage` returns false and `decodeRaw` throws `UnsupportedError`.
 
 Untrusted files are capped at 400 M samples (about 100 MP).
 
+## Performance
+
+Decode time from file bytes to RGBA in memory, against
+[flutter_libraw](https://pub.dev/packages/flutter_libraw) 0.0.2 (LibRaw 0.21.2,
+OpenMP, run as `dcraw_emu -w`). Linux x64, 20 threads, median of 3 runs, one
+[CC0 sample](https://raw.pixls.us) per camera:
+
+| Camera | MP | flashraw_dart | flutter_libraw | Speedup |
+|---|---:|---:|---:|---:|
+| Apple iPhone 12 Pro (DNG) | 12.2 | 47 ms | 634 ms | 13.4× |
+| Canon EOS 5D Mark IV (CR2) | 30.4 | 79 ms | 1051 ms | 13.3× |
+| Canon EOS R5 (CR3, C-RAW) | 44.7 | 153 ms | 860 ms | 5.6× |
+| Fujifilm X-T3 (RAF) | 26.0 | 66 ms | 1933 ms | 29.2× |
+| Leica M10 (DNG) | 23.9 | 63 ms | 812 ms | 13.0× |
+| Nikon D850 (NEF) | 45.7 | 100 ms | 1333 ms | 13.4× |
+| Olympus E-M1 Mark II (ORF) | 20.5 | 122 ms | 807 ms | 6.6× |
+| Panasonic G9 (RW2, high-res) | 81.1 | 161 ms | 1402 ms | 8.7× |
+| Pentax K-1 (PEF) | 36.4 | 85 ms | 1113 ms | 13.1× |
+| Samsung NX1 (SRW) | 28.2 | 170 ms | 810 ms | 4.8× |
+| Sony A7 III (ARW) | 24.2 | 43 ms | 563 ms | 13.2× |
+
+Both produce the same geometry and orientation; flashraw's default tone curve is
+brighter. The [example](example) runs this benchmark (`dart run bin/benchmark.dart`)
+and shows both renders side by side in a Flutter app.
+
 ## Building the native library yourself
 
 ```sh

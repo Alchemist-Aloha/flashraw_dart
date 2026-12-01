@@ -3,6 +3,12 @@ description: Camera RAW (DNG, CR2, CR3, NEF, ARW, RAF and more) decoding for Dar
 version: 0.1.0
 repository: https://github.com/Alchemist-Aloha/flashraw_dart
 issue_tracker: https://github.com/Alchemist-Aloha/flashraw_dart/issues
+platforms:
+  android:
+  ios:
+  linux:
+  macos:
+  windows:
 topics:
   - raw
   - image
