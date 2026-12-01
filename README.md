@@ -83,4 +83,4 @@ hooks:
 
 Bump `native/Cargo.toml`, push a `native-vX.Y.Z` tag, wait for the
 `Native libraries` workflow to publish the release, then run
-`tool/update_hashes.sh` and commit `hook/native_hashes.dart`.
+`tool/update_hashes.sh` and commit `lib/src/native_hashes.dart`.

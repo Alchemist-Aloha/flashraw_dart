@@ -5,11 +5,11 @@ import 'package:code_assets/code_assets.dart';
 import 'package:crypto/crypto.dart';
 import 'package:hooks/hooks.dart';
 
-import 'native_hashes.dart';
+import 'package:flashraw_dart/src/native_hashes.dart';
 
 /// Bundles the flashraw_dart native library: the CI-built release binary for
-/// the target (SHA-256 pinned in native_hashes.dart), or a locally built one
-/// named by the `local_library` user-define in the app's pubspec:
+/// the target (SHA-256 pinned in lib/src/native_hashes.dart), or a locally
+/// built one named by the `local_library` user-define in the app's pubspec:
 ///
 /// ```yaml
 /// hooks:
