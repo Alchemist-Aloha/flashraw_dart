@@ -41,7 +41,10 @@ void main(List<String> args) async {
         );
       }
       final asset = '${target}_$fileName';
-      library = input.outputDirectoryShared.resolve('$nativeVersion/$asset');
+      // Keep the real file name: Apple builds name the framework after it.
+      library = input.outputDirectoryShared.resolve(
+        '$nativeVersion/$target/$fileName',
+      );
       await _fetch(
         Uri.https(
           'github.com',
