@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:isolate';
 import 'dart:math';
 import 'dart:typed_data';
 
@@ -30,6 +31,18 @@ void main() {
     expect(image.height, greaterThan(0));
     expect(image.rgba.length, image.width * image.height * 4);
     expect(image.rgba.any((v) => v != 0 && v != 255), isTrue);
+  }, skip: sample == null ? 'FLASHRAW_SAMPLE not set' : false);
+
+  test('results survive the isolate that decoded them', () async {
+    final image = await Isolate.run(
+      () => decodeRawFloat(File(sample!).readAsBytesSync()),
+    );
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+    expect(image.rgba.every((v) => v >= 0 && v <= 1), isTrue);
+    final rgba8 = await Isolate.run(
+      () => decodeRaw(File(sample!).readAsBytesSync()).rgba,
+    );
+    expect(rgba8.sublist(0).length, rgba8.length);
   }, skip: sample == null ? 'FLASHRAW_SAMPLE not set' : false);
 
   test('develops a RAW file to float RGBA matching the 8-bit render', () {

@@ -18,15 +18,17 @@ bool isRawImage(Uint8List bytes) => _supports(bytes.address, bytes.length);
 /// Develops a camera RAW file to 8-bit sRGB RGBA with flashraw.
 ///
 /// Decoding takes up to a few seconds for large sensors; call it from a
-/// background isolate. Throws [FormatException] for unreadable or unsupported
-/// files.
+/// background isolate (the result is plain Dart data, so `Isolate.run` hands
+/// it back without copying). Throws [FormatException] for unreadable or
+/// unsupported files.
 RawImage decodeRaw(Uint8List bytes) {
   final (width, height, pixels) = _decodeTo(bytes, 0);
-  return RawImage(
-    width,
-    height,
-    pixels.asTypedList(width * height * 4, finalizer: _freeAddress.cast()),
-  );
+  try {
+    final native = pixels.asTypedList(width * height * 4);
+    return RawImage(width, height, Uint8List.fromList(native));
+  } finally {
+    _free(pixels);
+  }
 }
 
 /// Develops a camera RAW file like [decodeRaw], as 32-bit float sRGB RGBA in
@@ -36,17 +38,18 @@ RawImage decodeRaw(Uint8List bytes) {
 /// Uses four times the memory of [decodeRaw] (16 bytes per pixel).
 RawFloatImage decodeRawFloat(Uint8List bytes) {
   final (width, height, pixels) = _decodeTo(bytes, 1);
-  return RawFloatImage(
-    width,
-    height,
-    pixels.cast<Float>().asTypedList(
-      width * height * 4,
-      finalizer: _freeAddress.cast(),
-    ),
-  );
+  try {
+    final native = pixels.cast<Float>().asTypedList(width * height * 4);
+    return RawFloatImage(width, height, Float32List.fromList(native));
+  } finally {
+    _free(pixels);
+  }
 }
 
-/// Decodes to native `format` pixels the caller must hand to a finalizer.
+/// Decodes to native `format` pixels the caller must free with [_free]. They
+/// are copied to the Dart heap rather than handed out with a finalizer: an
+/// isolate's native finalizers run when it exits, so a finalizer-backed list
+/// returned from `Isolate.run` would point at freed memory.
 (int, int, Pointer<Uint8>) _decodeTo(Uint8List bytes, int format) {
   if (bytes.isEmpty) throw const FormatException('Empty RAW file');
   const errorLength = 512;
@@ -104,6 +107,3 @@ external int _decode(
 
 @Native<Void Function(Pointer<Uint8>)>(symbol: 'flashraw_dart_free')
 external void _free(Pointer<Uint8> rgba);
-
-final _freeAddress =
-    Native.addressOf<NativeFunction<Void Function(Pointer<Uint8>)>>(_free);
