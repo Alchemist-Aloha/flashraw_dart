@@ -24,24 +24,24 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { target: linux_x64, runner: ubuntu-22.04, triple: x86_64-unknown-linux-gnu, file: libflashraw_dart.so }
-          - { target: linux_arm64, runner: ubuntu-22.04-arm, triple: aarch64-unknown-linux-gnu, file: libflashraw_dart.so }
-          - { target: android_arm64, runner: ubuntu-22.04, triple: aarch64-linux-android, clang: aarch64-linux-android21-clang, file: libflashraw_dart.so }
-          - { target: android_arm, runner: ubuntu-22.04, triple: armv7-linux-androideabi, clang: armv7a-linux-androideabi21-clang, file: libflashraw_dart.so }
-          - { target: android_x64, runner: ubuntu-22.04, triple: x86_64-linux-android, clang: x86_64-linux-android21-clang, file: libflashraw_dart.so }
+          - { target: linux_x64, runner: ubuntu-latest, triple: x86_64-unknown-linux-gnu, file: libflashraw_dart.so }
+          - { target: linux_arm64, runner: ubuntu-24.04-arm, triple: aarch64-unknown-linux-gnu, file: libflashraw_dart.so }
+          - { target: android_arm64, runner: ubuntu-latest, triple: aarch64-linux-android, clang: aarch64-linux-android21-clang, file: libflashraw_dart.so }
+          - { target: android_arm, runner: ubuntu-latest, triple: armv7-linux-androideabi, clang: armv7a-linux-androideabi21-clang, file: libflashraw_dart.so }
+          - { target: android_x64, runner: ubuntu-latest, triple: x86_64-linux-android, clang: x86_64-linux-android21-clang, file: libflashraw_dart.so }
           - { target: macos_arm64, runner: macos-latest, triple: aarch64-apple-darwin, file: libflashraw_dart.dylib }
           - { target: macos_x64, runner: macos-latest, triple: x86_64-apple-darwin, file: libflashraw_dart.dylib }
           - { target: ios_arm64, runner: macos-latest, triple: aarch64-apple-ios, file: libflashraw_dart.dylib }
           - { target: ios_arm64_sim, runner: macos-latest, triple: aarch64-apple-ios-sim, file: libflashraw_dart.dylib }
           - { target: ios_x64_sim, runner: macos-latest, triple: x86_64-apple-ios, file: libflashraw_dart.dylib }
-          - { target: windows_x64, runner: windows-2022, triple: x86_64-pc-windows-msvc, file: flashraw_dart.dll }
-          - { target: windows_arm64, runner: windows-2022, triple: aarch64-pc-windows-msvc, file: flashraw_dart.dll }
+          - { target: windows_x64, runner: windows-latest, triple: x86_64-pc-windows-msvc, file: flashraw_dart.dll }
+          - { target: windows_arm64, runner: windows-latest, triple: aarch64-pc-windows-msvc, file: flashraw_dart.dll }
     defaults:
       run:
         shell: bash
         working-directory: native
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: rustup target add ${{ matrix.triple }}
       - name: Configure Android linker
         if: matrix.clang
@@ -55,16 +55,16 @@ jobs:
         run: echo "RUSTFLAGS=-C link-arg=-Wl,-install_name,@rpath/libflashraw_dart.dylib" >> "$GITHUB_ENV"
       - run: cargo build --locked --release --target ${{ matrix.triple }}
       - run: cp target/${{ matrix.triple }}/release/${{ matrix.file }} ../${{ matrix.target }}_${{ matrix.file }}
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: ${{ matrix.target }}
           path: ${{ matrix.target }}_${{ matrix.file }}
           if-no-files-found: error
 
   test:
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: dart-lang/setup-dart@v1
       - run: cargo build --locked --release
         working-directory: native
@@ -73,16 +73,16 @@ jobs:
   release:
     if: startsWith(github.ref, 'refs/tags/native-v')
     needs: [build, test]
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Check tag matches native/Cargo.toml
         run: |
           version=$(sed -n 's/^version = "\(.*\)"/\1/p' native/Cargo.toml | head -1)
           test "native-v$version" = "$GITHUB_REF_NAME"
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           path: dist
           merge-multiple: true
