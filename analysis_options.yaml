@@ -1,0 +1,4 @@
+analyzer:
+  exclude:
+    # A Flutter app: analyze it with `flutter analyze` in example/.
+    - example/**
