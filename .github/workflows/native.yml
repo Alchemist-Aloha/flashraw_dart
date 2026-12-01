@@ -29,11 +29,11 @@ jobs:
           - { target: android_arm64, runner: ubuntu-22.04, triple: aarch64-linux-android, clang: aarch64-linux-android21-clang, file: libflashraw_dart.so }
           - { target: android_arm, runner: ubuntu-22.04, triple: armv7-linux-androideabi, clang: armv7a-linux-androideabi21-clang, file: libflashraw_dart.so }
           - { target: android_x64, runner: ubuntu-22.04, triple: x86_64-linux-android, clang: x86_64-linux-android21-clang, file: libflashraw_dart.so }
-          - { target: macos_arm64, runner: macos-14, triple: aarch64-apple-darwin, file: libflashraw_dart.dylib }
-          - { target: macos_x64, runner: macos-14, triple: x86_64-apple-darwin, file: libflashraw_dart.dylib }
-          - { target: ios_arm64, runner: macos-14, triple: aarch64-apple-ios, file: libflashraw_dart.dylib }
-          - { target: ios_arm64_sim, runner: macos-14, triple: aarch64-apple-ios-sim, file: libflashraw_dart.dylib }
-          - { target: ios_x64_sim, runner: macos-14, triple: x86_64-apple-ios, file: libflashraw_dart.dylib }
+          - { target: macos_arm64, runner: macos-latest, triple: aarch64-apple-darwin, file: libflashraw_dart.dylib }
+          - { target: macos_x64, runner: macos-latest, triple: x86_64-apple-darwin, file: libflashraw_dart.dylib }
+          - { target: ios_arm64, runner: macos-latest, triple: aarch64-apple-ios, file: libflashraw_dart.dylib }
+          - { target: ios_arm64_sim, runner: macos-latest, triple: aarch64-apple-ios-sim, file: libflashraw_dart.dylib }
+          - { target: ios_x64_sim, runner: macos-latest, triple: x86_64-apple-ios, file: libflashraw_dart.dylib }
           - { target: windows_x64, runner: windows-2022, triple: x86_64-pc-windows-msvc, file: flashraw_dart.dll }
           - { target: windows_arm64, runner: windows-2022, triple: aarch64-pc-windows-msvc, file: flashraw_dart.dll }
     defaults:
