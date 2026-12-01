@@ -1,0 +1,92 @@
+name: Native libraries
+
+# Push a `native-vX.Y.Z` tag (matching native/Cargo.toml) to build every target and
+# publish them as a GitHub release; then run tool/update_hashes.sh and commit.
+on:
+  push:
+    tags: ['native-v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  MACOSX_DEPLOYMENT_TARGET: '10.15'
+  IPHONEOS_DEPLOYMENT_TARGET: '13.0'
+
+jobs:
+  build:
+    name: ${{ matrix.target }}
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { target: linux_x64, runner: ubuntu-22.04, triple: x86_64-unknown-linux-gnu, file: libflashraw_dart.so }
+          - { target: linux_arm64, runner: ubuntu-22.04-arm, triple: aarch64-unknown-linux-gnu, file: libflashraw_dart.so }
+          - { target: android_arm64, runner: ubuntu-22.04, triple: aarch64-linux-android, clang: aarch64-linux-android21-clang, file: libflashraw_dart.so }
+          - { target: android_arm, runner: ubuntu-22.04, triple: armv7-linux-androideabi, clang: armv7a-linux-androideabi21-clang, file: libflashraw_dart.so }
+          - { target: android_x64, runner: ubuntu-22.04, triple: x86_64-linux-android, clang: x86_64-linux-android21-clang, file: libflashraw_dart.so }
+          - { target: macos_arm64, runner: macos-14, triple: aarch64-apple-darwin, file: libflashraw_dart.dylib }
+          - { target: macos_x64, runner: macos-14, triple: x86_64-apple-darwin, file: libflashraw_dart.dylib }
+          - { target: ios_arm64, runner: macos-14, triple: aarch64-apple-ios, file: libflashraw_dart.dylib }
+          - { target: ios_arm64_sim, runner: macos-14, triple: aarch64-apple-ios-sim, file: libflashraw_dart.dylib }
+          - { target: ios_x64_sim, runner: macos-14, triple: x86_64-apple-ios, file: libflashraw_dart.dylib }
+          - { target: windows_x64, runner: windows-2022, triple: x86_64-pc-windows-msvc, file: flashraw_dart.dll }
+          - { target: windows_arm64, runner: windows-2022, triple: aarch64-pc-windows-msvc, file: flashraw_dart.dll }
+    defaults:
+      run:
+        shell: bash
+        working-directory: native
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup target add ${{ matrix.triple }}
+      - name: Configure Android linker
+        if: matrix.clang
+        run: |
+          triple=$(echo '${{ matrix.triple }}' | tr 'a-z-' 'A-Z_')
+          echo "CARGO_TARGET_${triple}_LINKER=$ANDROID_NDK_LATEST_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/${{ matrix.clang }}" >> "$GITHUB_ENV"
+          # Android 15+ devices with 16 KB pages.
+          echo "RUSTFLAGS=-C link-arg=-Wl,-z,max-page-size=16384" >> "$GITHUB_ENV"
+      - name: Configure Apple install name
+        if: endsWith(matrix.file, '.dylib')
+        run: echo "RUSTFLAGS=-C link-arg=-Wl,-install_name,@rpath/libflashraw_dart.dylib" >> "$GITHUB_ENV"
+      - run: cargo build --locked --release --target ${{ matrix.triple }}
+      - run: cp target/${{ matrix.triple }}/release/${{ matrix.file }} ../${{ matrix.target }}_${{ matrix.file }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.target }}
+          path: ${{ matrix.target }}_${{ matrix.file }}
+          if-no-files-found: error
+
+  test:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dart-lang/setup-dart@v1
+      - run: cargo build --locked --release
+        working-directory: native
+      - run: dart pub get && dart analyze && dart test
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/native-v')
+    needs: [build, test]
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check tag matches native/Cargo.toml
+        run: |
+          version=$(sed -n 's/^version = "\(.*\)"/\1/p' native/Cargo.toml | head -1)
+          test "native-v$version" = "$GITHUB_REF_NAME"
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - run: cd dist && sha256sum * > SHA256SUMS && cat SHA256SUMS
+      - run: gh release create "$GITHUB_REF_NAME" dist/* --title "Native libraries $GITHUB_REF_NAME" --notes "Prebuilt flashraw_dart libraries; checksums in SHA256SUMS."
+        env:
+          GH_TOKEN: ${{ github.token }}
