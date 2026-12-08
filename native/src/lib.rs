@@ -3,7 +3,7 @@ use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::ffi::c_void;
 use std::{ptr, slice};
 
-use flashraw::{DecodeOptions, FlashRaw, Limits, OutputFormat};
+use flashraw::{DecodeOptions, Demosaic, FlashRaw, Limits, OutputFormat};
 
 extern "C" {
     fn malloc(size: usize) -> *mut c_void;
@@ -88,14 +88,18 @@ pub unsafe extern "C" fn flashraw_dart_free(rgba: *mut u8) {
 fn decode(bytes: &[u8], format: u32) -> Result<FlashrawDartImage, String> {
     let limits = Limits::default().with_max_samples(MAX_SAMPLES);
     let raw = FlashRaw::open_with(bytes, limits).map_err(|e| e.to_string())?;
-    let mut options = DecodeOptions::default();
-    options.output = match format {
+    let output = match format {
         FORMAT_RGBA8 => OutputFormat::Rgba8,
         // Rgb16 has Rgba8's tone curve and orientation at 16-bit precision.
         FORMAT_RGBA_F32 => OutputFormat::Rgb16,
         _ => return Err(format!("Unknown output format {format}")),
     };
-    options.limits = limits;
+    let options = DecodeOptions {
+        // Keep the previous speed/quality tradeoff; Auto uses AHD on Bayer.
+        demosaic: Demosaic::Bilinear,
+        limits,
+        ..DecodeOptions::new(output)
+    };
     let frame = raw.decode(options).map_err(|e| e.to_string())?;
     let (width, height) = (frame.width(), frame.height());
     let pixels = width as usize * height as usize;

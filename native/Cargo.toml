@@ -1,6 +1,6 @@
 [package]
 name = "flashraw_dart"
-version = "0.2.0"
+version = "0.3.0"
 edition = "2021"
 license = "MIT"
 publish = false
@@ -9,7 +9,7 @@ publish = false
 crate-type = ["cdylib"]
 
 [dependencies]
-flashraw = { version = "=0.5.3", default-features = false, features = ["rayon", "simd"] }
+flashraw = { version = "=0.7.0", default-features = false, features = ["rayon", "simd"] }
 
 [profile.release]
 codegen-units = 1
