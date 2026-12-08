@@ -1,6 +1,6 @@
 name: flashraw_dart
 description: Camera RAW (DNG, CR2, CR3, NEF, ARW, RAF and more) decoding for Dart and Flutter through the flashraw Rust library.
-version: 0.3.0
+version: 0.4.0
 repository: https://github.com/Alchemist-Aloha/flashraw_dart
 issue_tracker: https://github.com/Alchemist-Aloha/flashraw_dart/issues
 platforms:

@@ -1,31 +1,31 @@
 // Generated from the SHA256SUMS of the native-v$nativeVersion GitHub release
 // by tool/update_hashes.sh. Do not edit by hand.
 
-const nativeVersion = '0.2.0';
+const nativeVersion = '0.3.0';
 
 const nativeHashes = <String, String>{
   'android_arm64':
-      'd6be923df1737eba4482b7f6b171748086289d574da88a3739c8bc685cee64be',
+      'd574f1f3b6becb729ae39c4808bb3dec2858119fb37054b99936b97e27c05e42',
   'android_arm':
-      '1eb621768ed250f1c72835ae98a088822367e9227b76cb62f0d953772b92c13f',
+      'b1e4204aa3339815ecdd0cf0aaed6faf9a822040a06342a5742d49cb412234d8',
   'android_x64':
-      'fa091ef8a797f93c11e01195145897829ab41d6108f132f050b73850c607f61c',
+      'ba9c19a13e1a9d059444979dd2fc4c23a425e016226b07fb3ecd8bc3550a652b',
   'ios_arm64':
-      'b368fd2a2a0d594e5c7b01a5ff9188d1816650914f789b36ac03ca4c9b2c21fc',
+      '1f2f0ec61b1da4ca857b252fc4677b92a53574d75c81b5408d5e2384fb692e77',
   'ios_arm64_sim':
-      '6e140c990c8ea44bc7c7c6ab0959763985373a51062e204373c6009e7845de25',
+      '45ed693a3ec69ba1d2567de1c1e8a60801c20ac5a0244d41285dc5350043d310',
   'ios_x64_sim':
-      '5bd50a1806bbcdd154ba788cf76a4439ed780073d36e8c4eedd93f31d43cd61c',
+      'bbf8fe2b5fe64b5214a1cee7a5c3d79f41a3174d58afad10c3024522eb515e89',
   'linux_arm64':
-      '096d54c14b2001df4768bbfa4417f74af0d158e36f15acadbc9c00cba8179f64',
+      'a5f30e6633aa5d8a5b07c7a17eff2f1d9e45a0337555007187460b40d9b17359',
   'linux_x64':
-      'c182046b64a20624042a61b21bf115eb3680591bf42c8b8526e86109084c15da',
+      'c27169f7f33f8027e1331db704770c0ddce6c359e38f0e5cdac411fe496feb68',
   'macos_arm64':
-      '0958405be09ad6fc815c183ce7dd1d6223b552cd1f30b1b578a32804666c28e9',
+      '4b89a5888491943c6d76ac855221f1ebdce8f35b2f6f47e9ee16dec8a9923eb2',
   'macos_x64':
-      '8ad281cb6ed252a92c8c30cac62f0aca5c7ba2d96a2a5a4efd6f59f5ec0e8f40',
+      '67663862f5624033dad694200113dfe7939d464b0fdf626153bee9cca5b9fe2e',
   'windows_arm64':
-      '337a9e988c586b5df85b5fd948e5cb9175edc64066cebf225d66bcf0a07e3524',
+      'c770508d171e56d64a8b1e4eb01a1de88a99d29a0cfbd17a6e7a4e5117d02b4d',
   'windows_x64':
-      'c649136c88c25e9fc794c25bda90eeb794c9fe034c7ae57fbf9b980bfdf5e113',
+      'ba928182d486236916683f0a086561130a0cfbfd806ba648fb755982212de676',
 };

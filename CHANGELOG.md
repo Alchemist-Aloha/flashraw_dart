@@ -1,3 +1,9 @@
+## 0.4.0
+
+- Native libraries 0.3.0 update FlashRAW to 0.7.0 while keeping bilinear
+  demosaicing. DNGs with required lens corrections now apply them automatically;
+  decoding fails if a required DNG operation cannot be applied.
+
 ## 0.3.0
 
 - `decodeRawFloat`: the same render as `decodeRaw` as 32-bit float RGBA in
